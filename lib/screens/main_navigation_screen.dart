@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
-import '../widgets/nav_bar_item.dart';
+import '../widgets/curved_nav_bar.dart';
 import 'dashboard_tab_wrapper.dart';
 import 'products_tab.dart';
 import 'history_screen.dart';
@@ -24,18 +23,35 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void initState() {
     super.initState();
     _tabs = [
+      // Home draws its own wave behind the nav bar.
       DashboardTabWrapper(),
-      ProductsTab(),
-      const HistoryScreen(),
-      ProfileScreen(key: UniqueKey()),
+      _aboveNavBar(ProductsTab()),
+      _aboveNavBar(const HistoryScreen()),
+      _aboveNavBar(ProfileScreen(key: UniqueKey())),
     ];
+  }
+
+  // Keeps a tab's content (lists, buttons, FABs) from hiding behind the nav bar.
+  Widget _aboveNavBar(Widget child) {
+    return Builder(
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: child,
+          ),
+        );
+      },
+    );
   }
 
   void _onNavTap(int index) {
     setState(() {
-     // Refresh profile data when returning to the tab.
+      // Refresh profile data when returning to the tab.
       if (index == 3) {
-        _tabs[3] = ProfileScreen(key: UniqueKey());
+        _tabs[3] = _aboveNavBar(ProfileScreen(key: UniqueKey()));
       }
       _currentIndex = index;
     });
@@ -50,72 +66,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom != 0;
-
     return Scaffold(
+      // Lets the page show through the notch and the rounded corners.
+      extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
         children: _tabs,
       ),
-      floatingActionButton: isKeyboardOpen
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _openNewSale,
-              backgroundColor: AppColors.accent,
-              elevation: 3,
-              extendedPadding: const EdgeInsets.symmetric(horizontal: 14),
-              icon: const Icon(Icons.point_of_sale_rounded, color: Colors.white, size: 20),
-              label: const Text(
-                'New Sale',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 6,
-        color: Colors.white,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              NavBarItem(
-                icon: Icons.dashboard_outlined,
-                activeIcon: Icons.dashboard_rounded,
-                label: 'Home',
-                isActive: _currentIndex == 0,
-                onTap: () => _onNavTap(0),
-              ),
-              NavBarItem(
-                icon: Icons.inventory_2_outlined,
-                activeIcon: Icons.inventory_2_rounded,
-                label: 'Products',
-                isActive: _currentIndex == 1,
-                onTap: () => _onNavTap(1),
-              ),
-              const SizedBox(width: 65),
-              NavBarItem(
-                icon: Icons.history_outlined,
-                activeIcon: Icons.history_rounded,
-                label: 'History',
-                isActive: _currentIndex == 2,
-                onTap: () => _onNavTap(2),
-              ),
-              NavBarItem(
-                icon: Icons.person_outline_rounded,
-                activeIcon: Icons.person_rounded,
-                label: 'Profile',
-                isActive: _currentIndex == 3,
-                onTap: () => _onNavTap(3),
-              ),
-            ],
-          ),
-        ),
+      bottomNavigationBar: CurvedNavBar(
+        currentIndex: _currentIndex,
+        onTap: _onNavTap,
+        onNewSale: _openNewSale,
       ),
     );
   }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/invoice.dart';
 import '../services/firestore_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/curved_header.dart';
 import 'receipt_screen.dart';
 
 // Full standalone screen (used when navigating via "View All" from Dashboard)
@@ -11,16 +13,14 @@ class SalesHistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FA),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: primary,
-        foregroundColor: Colors.white,
-        title: const Text('Sales History', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+    return const Scaffold(
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          CurvedHeader(title: 'Sales History'),
+          Expanded(child: WaveBackground(child: SalesHistoryBody())),
+        ],
       ),
-      body: const SalesHistoryBody(),
     );
   }
 }
@@ -142,7 +142,8 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
         final grouped = _groupByDate(filteredInvoices);
         final dateKeys = grouped.keys.toList();
 
-        return Column(
+        return ListView(
+          padding: EdgeInsets.only(bottom: 20 + MediaQuery.of(context).padding.bottom),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
@@ -175,15 +176,15 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(22),
                           borderSide: BorderSide.none,
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(22),
                           borderSide: BorderSide(color: Colors.grey.shade200),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(22),
                           borderSide: BorderSide(color: primary, width: 1.4),
                         ),
                       ),
@@ -195,7 +196,7 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
                     width: 55,
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(22),
                       border: Border.all(color: Colors.grey.shade200),
                     ),
                     child: IconButton(
@@ -258,9 +259,10 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
                 ],
               ),
             ),
-            Expanded(
-              child: dateKeys.isEmpty
-                  ? Center(
+            if (dateKeys.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 30),
+                child: Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -274,22 +276,21 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
                         ],
                       ),
                     )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                      itemCount: dateKeys.length,
-                      itemBuilder: (context, index) {
-                        final dateKey = dateKeys[index];
-                        final invoicesForDate = grouped[dateKey]!;
+              )
+            else
+              ...dateKeys.map((dateKey) {
+                final invoicesForDate = grouped[dateKey]!;
 
-                        double dayTotal = 0;
-                        for (var invoice in invoicesForDate) {
-                          dayTotal += invoice.total;
-                        }
+                double dayTotal = 0;
+                for (var invoice in invoicesForDate) {
+                  dayTotal += invoice.total;
+                }
 
-                        return _buildDateSection(context, dateKey, invoicesForDate, dayTotal, primary);
-                      },
-                    ),
-            ),
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _buildDateSection(context, dateKey, invoicesForDate, dayTotal, primary),
+                );
+              }),
           ],
         );
       },
@@ -350,6 +351,7 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
+            key: PageStorageKey<String>('sales_$dateKey'),
             initiallyExpanded: false,
             tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
             childrenPadding: const EdgeInsets.only(left: 10, right: 10, bottom: 10),

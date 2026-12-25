@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+import '../widgets/curved_header.dart';
 import 'sales_history_screen.dart';
 import 'expense_history_screen.dart';
 
@@ -26,31 +28,48 @@ class _HistoryScreenState extends State<HistoryScreen> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FA),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: primary,
-        foregroundColor: Colors.white,
-        title: const Text('History', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          tabs: const [
-            Tab(text: 'Sales'),
-            Tab(text: 'Expenses'),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: const [
-          SalesHistoryBody(),
-          ExpenseHistoryBody(),
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          CurvedHeader(
+            title: 'History',
+            bottom: Container(
+              height: 44,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: TabBar(
+                controller: _tabController,
+                indicator: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                labelColor: AppColors.primary,
+                unselectedLabelColor: Colors.white,
+                labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                tabs: const [
+                  Tab(text: 'Sales'),
+                  Tab(text: 'Expenses'),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: WaveBackground(
+              child: TabBarView(
+                controller: _tabController,
+                children: const [
+                  SalesHistoryBody(),
+                  ExpenseHistoryBody(),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

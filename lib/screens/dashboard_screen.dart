@@ -4,6 +4,7 @@ import '../models/invoice.dart';
 import '../models/expense.dart';
 import '../services/firestore_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/wave_painters.dart';
 import 'add_expense_screen.dart';
 import 'receipt_screen.dart';
 import 'sales_history_screen.dart';
@@ -19,8 +20,8 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final FirestoreService _firestoreService = FirestoreService();
 
- // Cache streams to prevent parent rebuilds from resetting StreamBuilders
- // and causing dashboard flickering or empty states.
+  // Cache streams to prevent parent rebuilds from resetting StreamBuilders
+  // and causing dashboard flickering or empty states.
   late final Stream<List<Invoice>> _invoicesStream;
   late final Stream<List<Expense>> _expensesStream;
 
@@ -85,7 +86,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             final netAmount = totalRevenue - totalExpense;
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.of(context).padding.bottom),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -93,18 +94,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       Container(
                         width: 4,
-                        height: 20,
+                        height: 24,
                         decoration: BoxDecoration(
                           color: AppColors.primary,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 10),
+                      const Icon(Icons.bar_chart_rounded, color: AppColors.primary, size: 24),
+                      const SizedBox(width: 6),
                       const Text(
                         "Today's Summary",
                         style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
                           color: AppColors.textDark,
                         ),
                       ),
@@ -117,9 +120,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: _SummaryCard(
                           title: 'Items Sold',
                           value: totalItemsSold.toString(),
-                          color: const Color(0xFF2563EB),
-                          bgColor: const Color(0xFFEFF6FF),
-                          icon: Icons.shopping_bag_outlined,
+                          color: AppColors.textDark,
+                          iconColor: const Color(0xFF2563EB),
+                          circleColor: const Color(0xFFBFDBFE),
+                          waveColor: const Color(0xFFDBEAFE),
+                          icon: Icons.shopping_bag_rounded,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -127,8 +132,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: _SummaryCard(
                           title: 'Revenue',
                           value: '৳${totalRevenue.toStringAsFixed(2)}',
-                          color: const Color(0xFF059669),
-                          bgColor: const Color(0xFFECFDF5),
+                          color: AppColors.primary,
+                          iconColor: AppColors.primary,
+                          circleColor: const Color(0xFFB7E4C7),
+                          waveColor: const Color(0xFFD1F0DC),
                           icon: Icons.trending_up_rounded,
                         ),
                       ),
@@ -142,7 +149,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           title: 'Expenses',
                           value: '৳${totalExpense.toStringAsFixed(2)}',
                           color: const Color(0xFFDC2626),
-                          bgColor: const Color(0xFFFEF2F2),
+                          iconColor: const Color(0xFFDC2626),
+                          circleColor: const Color(0xFFFECACA),
+                          waveColor: const Color(0xFFFEE2E2),
                           icon: Icons.trending_down_rounded,
                         ),
                       ),
@@ -151,14 +160,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: _SummaryCard(
                           title: 'Net Amount',
                           value: '৳${netAmount.toStringAsFixed(2)}',
-                          color: netAmount >= 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
-                          bgColor: netAmount >= 0 ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2),
-                          icon: Icons.account_balance_wallet_outlined,
+                          color: netAmount >= 0 ? AppColors.primary : const Color(0xFFDC2626),
+                          iconColor: netAmount >= 0 ? AppColors.primary : const Color(0xFFDC2626),
+                          circleColor: netAmount >= 0 ? const Color(0xFFB7E4C7) : const Color(0xFFFECACA),
+                          waveColor: netAmount >= 0 ? const Color(0xFFD1F0DC) : const Color(0xFFFEE2E2),
+                          icon: Icons.account_balance_wallet_rounded,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
                   IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,41 +194,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ------------------------------------------------------------
-  // RECENT INVOICES COLUMN (compact, side-by-side)
+  // RECENT INVOICES COLUMN
   // ------------------------------------------------------------
   Widget _buildInvoicesColumn(BuildContext context, List<Invoice> invoices) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Recent Invoices',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textDark),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        _SectionPill(
+          icon: Icons.description_outlined,
+          title: 'Recent Invoices',
+          trailing: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'All',
+                style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
               ),
-            ),
-            if (invoices.length > 3)
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SalesHistoryScreen()),
-                  );
-                },
-                child: const Padding(
-                  padding: EdgeInsets.only(left: 4),
-                  child: Text(
-                    'All',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
-                  ),
-                ),
-              ),
-          ],
+              SizedBox(width: 2),
+              Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 15),
+            ],
+          ),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SalesHistoryScreen()),
+            );
+          },
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         invoices.isEmpty
             ? _EmptyStateCard(message: 'No sales yet today', icon: Icons.receipt_outlined, compact: true)
             : Column(
@@ -226,7 +230,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   return _CompactListCard(
                     icon: Icons.description_outlined,
                     iconColor: AppColors.primary,
-                    iconBgColor: AppColors.primary.withOpacity(0.08),
+                    iconBgColor: const Color(0xFFD8EFE2),
                     title: 'Invoice #${invoice.invoiceNumber}',
                     subtitle: time,
                     amount: '৳${invoice.total.toStringAsFixed(2)}',
@@ -245,53 +249,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ------------------------------------------------------------
-  // TODAY'S EXPENSES COLUMN (compact, side-by-side)
+  // TODAY'S EXPENSES COLUMN
   // ------------------------------------------------------------
   Widget _buildExpensesColumn(BuildContext context, List<Expense> expenses) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                "Today's Expenses",
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textDark),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+        _SectionPill(
+          icon: Icons.account_balance_wallet_outlined,
+          title: "Today's Expenses",
+          trailing: GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AddExpenseScreen()),
+              );
+            },
+            child: Container(
+              width: 26,
+              height: 26,
+              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              child: const Icon(Icons.add_rounded, color: AppColors.primary, size: 20),
             ),
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AddExpenseScreen()),
-                );
-              },
-              child: const Padding(
-                padding: EdgeInsets.only(left: 4),
-                child: Icon(Icons.add_circle_outline, size: 18, color: AppColors.primary),
-              ),
-            ),
-            if (expenses.length > 3)
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ExpenseHistoryScreen()),
-                  );
-                },
-                child: const Padding(
-                  padding: EdgeInsets.only(left: 6),
-                  child: Text(
-                    'All',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
-                  ),
-                ),
-              ),
-          ],
+          ),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ExpenseHistoryScreen()),
+            );
+          },
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         expenses.isEmpty
             ? _EmptyStateCard(message: 'No expenses added today', icon: Icons.money_off_outlined, compact: true)
             : Column(
@@ -299,7 +287,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   return _CompactListCard(
                     icon: Icons.payments_outlined,
                     iconColor: const Color(0xFFDC2626),
-                    iconBgColor: const Color(0xFFFEF2F2),
+                    iconBgColor: const Color(0xFFFEE2E2),
                     title: expense.title,
                     subtitle: expense.category,
                     amount: '৳${expense.amount.toStringAsFixed(2)}',
@@ -312,74 +300,150 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
+// ------------------------------------------------------------
+// DARK GREEN SECTION HEADER PILL
+// ------------------------------------------------------------
+class _SectionPill extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Widget trailing;
+  final VoidCallback onTap;
+
+  const _SectionPill({
+    required this.icon,
+    required this.title,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.primary,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        // Fixed height keeps both section pills the same size.
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: [
+              Icon(icon, color: Colors.white, size: 17),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              trailing,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------
+// SUMMARY CARD (icon circle, title, value, wave at the bottom)
+// ------------------------------------------------------------
 class _SummaryCard extends StatelessWidget {
   final String title;
   final String value;
   final Color color;
-  final Color bgColor;
+  final Color iconColor;
+  final Color circleColor;
+  final Color waveColor;
   final IconData icon;
 
   const _SummaryCard({
     required this.title,
     required this.value,
     required this.color,
-    required this.bgColor,
+    required this.iconColor,
+    required this.circleColor,
+    required this.waveColor,
     required this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14.0),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, size: 16, color: color),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: color,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(painter: CardWavePainter(color: waveColor)),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 22),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: circleColor, shape: BoxShape.circle),
+                    child: Icon(icon, size: 22, color: iconColor),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textDark,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            value,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -399,7 +463,7 @@ class _EmptyStateCard extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: compact ? 14 : 20, horizontal: compact ? 8 : 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.grey.shade200),
       ),
       child: Column(
@@ -444,64 +508,59 @@ class _CompactListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
+        elevation: 2,
+        shadowColor: Colors.black.withOpacity(0.08),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade200),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: iconBgColor,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(icon, size: 14, color: iconColor),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: iconBgColor, shape: BoxShape.circle),
+                  child: Icon(icon, size: 18, color: iconColor),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                          color: AppColors.textDark,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
+                      const SizedBox(height: 1),
+                      Text(
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        amount,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: amountColor),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  amount,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: amountColor),
-                ),
+                if (onTap != null)
+                  Icon(Icons.chevron_right_rounded, size: 20, color: Colors.grey.shade600),
               ],
             ),
           ),
@@ -583,17 +642,23 @@ class _DashboardSkeleton extends StatelessWidget {
       padding: const EdgeInsets.all(14.0),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: Colors.grey.shade200),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
-          _ShimmerBox(width: 28, height: 28, borderRadius: BorderRadius.all(Radius.circular(8))),
-          SizedBox(height: 12),
-          _ShimmerBox(width: 60, height: 10),
-          SizedBox(height: 10),
-          _ShimmerBox(width: 80, height: 16),
+      child: const Row(
+        children: [
+          _ShimmerBox(width: 42, height: 42, borderRadius: BorderRadius.all(Radius.circular(21))),
+          SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _ShimmerBox(width: 60, height: 10),
+                SizedBox(height: 10),
+                _ShimmerBox(width: 80, height: 16),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -601,27 +666,29 @@ class _DashboardSkeleton extends StatelessWidget {
 
   Widget _compactCardSkeleton() {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: Colors.grey.shade200),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
-          Row(
-            children: [
-              _ShimmerBox(width: 26, height: 26, borderRadius: BorderRadius.all(Radius.circular(8))),
-              SizedBox(width: 6),
-              Expanded(child: _ShimmerBox(height: 10)),
-            ],
+      child: const Row(
+        children: [
+          _ShimmerBox(width: 34, height: 34, borderRadius: BorderRadius.all(Radius.circular(17))),
+          SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _ShimmerBox(height: 10),
+                SizedBox(height: 8),
+                _ShimmerBox(width: 50, height: 9),
+                SizedBox(height: 6),
+                _ShimmerBox(width: 40, height: 12),
+              ],
+            ),
           ),
-          SizedBox(height: 8),
-          _ShimmerBox(width: 60, height: 9),
-          SizedBox(height: 6),
-          _ShimmerBox(width: 50, height: 12),
         ],
       ),
     );
@@ -630,12 +697,15 @@ class _DashboardSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
+      padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.of(context).padding.bottom),
       physics: const NeverScrollableScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _ShimmerBox(width: 140, height: 18),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: _ShimmerBox(width: 160, height: 20),
+          ),
           const SizedBox(height: 14),
           Row(
             children: [
@@ -652,7 +722,7 @@ class _DashboardSkeleton extends StatelessWidget {
               Expanded(child: _summaryCardSkeleton()),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -660,8 +730,8 @@ class _DashboardSkeleton extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _ShimmerBox(width: 90, height: 13),
-                    const SizedBox(height: 8),
+                    const _ShimmerBox(height: 34, borderRadius: BorderRadius.all(Radius.circular(22))),
+                    const SizedBox(height: 10),
                     _compactCardSkeleton(),
                     _compactCardSkeleton(),
                     _compactCardSkeleton(),
@@ -673,8 +743,8 @@ class _DashboardSkeleton extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _ShimmerBox(width: 90, height: 13),
-                    const SizedBox(height: 8),
+                    const _ShimmerBox(height: 34, borderRadius: BorderRadius.all(Radius.circular(22))),
+                    const SizedBox(height: 10),
                     _compactCardSkeleton(),
                     _compactCardSkeleton(),
                     _compactCardSkeleton(),

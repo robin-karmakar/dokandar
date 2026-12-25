@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/expense.dart';
 import '../services/firestore_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/curved_header.dart';
 
 // Full standalone screen (used when navigating via "View All" from Dashboard)
 class ExpenseHistoryScreen extends StatelessWidget {
@@ -10,15 +11,14 @@ class ExpenseHistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FA),
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        title: const Text('Expense History', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+    return const Scaffold(
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          CurvedHeader(title: 'Expense History'),
+          Expanded(child: WaveBackground(child: ExpenseHistoryBody())),
+        ],
       ),
-      body: const ExpenseHistoryBody(),
     );
   }
 }
@@ -88,7 +88,8 @@ class _ExpenseHistoryBodyState extends State<ExpenseHistoryBody> with AutomaticK
         final groupedExpenses = _groupExpensesByDate(expenses);
         final dateKeys = groupedExpenses.keys.toList();
 
-        return Column(
+        return ListView(
+          padding: EdgeInsets.only(bottom: 20 + MediaQuery.of(context).padding.bottom),
           children: [
             Container(
               width: double.infinity,
@@ -125,23 +126,19 @@ class _ExpenseHistoryBodyState extends State<ExpenseHistoryBody> with AutomaticK
                 ],
               ),
             ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                itemCount: dateKeys.length,
-                itemBuilder: (context, index) {
-                  final dateKey = dateKeys[index];
-                  final expensesForDate = groupedExpenses[dateKey]!;
+            ...dateKeys.map((dateKey) {
+              final expensesForDate = groupedExpenses[dateKey]!;
 
-                  double dayTotal = 0;
-                  for (var expense in expensesForDate) {
-                    dayTotal += expense.amount;
-                  }
+              double dayTotal = 0;
+              for (var expense in expensesForDate) {
+                dayTotal += expense.amount;
+              }
 
-                  return _buildDateSection(dateKey, expensesForDate, dayTotal);
-                },
-              ),
-            ),
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _buildDateSection(dateKey, expensesForDate, dayTotal),
+              );
+            }),
           ],
         );
       },
@@ -160,6 +157,7 @@ class _ExpenseHistoryBodyState extends State<ExpenseHistoryBody> with AutomaticK
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
+            key: PageStorageKey<String>('expense_$dateKey'),
             initiallyExpanded: false,
             tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
             childrenPadding: const EdgeInsets.only(left: 10, right: 10, bottom: 10),

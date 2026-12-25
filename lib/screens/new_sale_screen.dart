@@ -4,6 +4,8 @@ import '../models/cart_item.dart';
 import '../models/product.dart';
 import '../models/invoice.dart';
 import '../services/firestore_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/curved_header.dart';
 import 'barcode_scanner_screen.dart';
 import 'product_search_sheet.dart';
 import 'receipt_screen.dart';
@@ -29,6 +31,12 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
   double get _total {
     final t = _subtotal - _discount;
     return t < 0 ? 0 : t;
+  }
+
+  @override
+  void dispose() {
+    _discountController.dispose();
+    super.dispose();
   }
 
   void _showMessage(String message) {
@@ -137,11 +145,11 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         invoiceNumber: invoiceNumber,
         items: _cart
             .map((item) => InvoiceItem(
-          productId: item.productId,
-          name: item.name,
-          price: item.price,
-          quantity: item.quantity,
-        ))
+                  productId: item.productId,
+                  name: item.name,
+                  price: item.price,
+                  quantity: item.quantity,
+                ))
             .toList(),
         subtotal: _subtotal,
         discount: _discount,
@@ -163,6 +171,7 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
         MaterialPageRoute(builder: (_) => ReceiptScreen(invoice: invoice)),
       );
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isSaving = false;
       });
@@ -172,145 +181,203 @@ class _NewSaleScreenState extends State<NewSaleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom != 0;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('New Sale')),
+      backgroundColor: AppColors.background,
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.search),
-                    label: const Text('Search Product'),
-                    onPressed: _searchProduct,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: const Text('Scan Barcode'),
-                    onPressed: _scanBarcode,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
+          const CurvedHeader(title: 'New Sale'),
+          // Hidden while typing so the summary panel has enough room.
+          if (!isKeyboardOpen) _buildActionRow(),
           Expanded(
-            child: _cart.isEmpty
-                ? const Center(child: Text('Cart is empty. Scan or search to add products.'))
-                : ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              itemCount: _cart.length,
-              itemBuilder: (context, index) {
-                final item = _cart[index];
-                return Card(
-                  child: ListTile(
-                    title: Text(item.name),
-                    subtitle: Text('৳${item.price.toStringAsFixed(2)} × ${item.quantity}'),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.remove_circle_outline),
-                          onPressed: () => _decrementQuantity(index),
-                        ),
-                        Text(item.quantity.toString()),
-                        IconButton(
-                          icon: const Icon(Icons.add_circle_outline),
-                          onPressed: () => _incrementQuantity(index),
-                        ),
-                      ],
-                    ),
-                  ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Column(
+                  children: [
+                    Expanded(child: WaveBackground(child: _buildCart())),
+                    if (_cart.isNotEmpty)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+                        child: _buildSummaryPanel(),
+                      ),
+                  ],
                 );
               },
             ),
           ),
-          if (_cart.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
-                    blurRadius: 8,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Subtotal'),
-                      Text('৳${_subtotal.toStringAsFixed(2)}'),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Text('Discount'),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: _discountController,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.right,
-                          decoration: const InputDecoration(isDense: true, prefixText: '৳ '),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Total', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text('৳${_total.toStringAsFixed(2)}',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ChoiceChip(
-                          label: const Text('CASH'),
-                          selected: _paymentMethod == 'Cash',
-                          onSelected: (_) => setState(() => _paymentMethod = 'Cash'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ChoiceChip(
-                          label: const Text('CARD'),
-                          selected: _paymentMethod == 'Card',
-                          onSelected: (_) => setState(() => _paymentMethod = 'Card'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _isSaving
-                      ? const Center(child: CircularProgressIndicator())
-                      : ElevatedButton(
-                    onPressed: _completeSale,
-                    style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-                    child: const Text('COMPLETE SALE'),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
+    );
+  }
+
+  Widget _buildActionRow() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.search),
+              label: const Text('Search Product'),
+              onPressed: _searchProduct,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: ElevatedButton.icon(
+              icon: const Icon(Icons.qr_code_scanner),
+              label: const Text('Scan Barcode'),
+              onPressed: _scanBarcode,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCart() {
+    if (_cart.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Cart is empty. Scan or search to add products.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      itemCount: _cart.length,
+      itemBuilder: (context, index) {
+        final item = _cart[index];
+        return Card(
+          child: ListTile(
+            title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text('৳${item.price.toStringAsFixed(2)} × ${item.quantity}'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.remove_circle_outline, color: AppColors.primary),
+                  onPressed: () => _decrementQuantity(index),
+                ),
+                Text(
+                  item.quantity.toString(),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_circle, color: AppColors.primary),
+                  onPressed: () => _incrementQuantity(index),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSummaryPanel() {
+    final bottomSafe = MediaQuery.of(context).padding.bottom;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomSafe),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Subtotal'),
+                Text('৳${_subtotal.toStringAsFixed(2)}'),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Text('Discount'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _discountController,
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.right,
+                    decoration: const InputDecoration(isDense: true, prefixText: '৳ '),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Total', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(
+                  '৳${_total.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: _buildPaymentChip('CASH', 'Cash')),
+                const SizedBox(width: 10),
+                Expanded(child: _buildPaymentChip('CARD', 'Card')),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _isSaving
+                ? const Center(child: CircularProgressIndicator())
+                : ElevatedButton(
+                    onPressed: _completeSale,
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    child: const Text('COMPLETE SALE'),
+                  ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPaymentChip(String label, String method) {
+    final selected = _paymentMethod == method;
+
+    return ChoiceChip(
+      label: SizedBox(width: double.infinity, child: Text(label, textAlign: TextAlign.center)),
+      selected: selected,
+      showCheckmark: false,
+      selectedColor: AppColors.primary,
+      backgroundColor: Colors.white,
+      shape: const StadiumBorder(),
+      labelStyle: TextStyle(
+        color: selected ? Colors.white : AppColors.textDark,
+        fontWeight: FontWeight.w700,
+      ),
+      onSelected: (_) => setState(() => _paymentMethod = method),
     );
   }
 }
