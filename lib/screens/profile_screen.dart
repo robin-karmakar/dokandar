@@ -231,8 +231,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         errorText = null;
                       });
 
-                      await _firestoreService.deleteAllShopData();
-                      final error = await _authService.deleteAccount(password: password);
+                      var error = await _authService.reauthenticate(password);
+                      if (error == null) {
+                        await _firestoreService.deleteAllShopData();
+                        error = await _authService.deleteAccount(password: password);
+                      }
 
                       if (error != null) {
                         setDialogState(() {

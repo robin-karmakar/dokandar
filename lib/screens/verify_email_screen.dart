@@ -1,6 +1,9 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../services/otp_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/curved_header.dart';
 import 'auth_gate.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
@@ -11,63 +14,73 @@ class VerifyEmailScreen extends StatefulWidget {
 }
 
 class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
-  Timer? _timer;
-  bool _isChecking = false;
-  bool _isResending = false;
+  final _codeController = TextEditingController();
+  final OtpService _otpService = OtpService();
+
+  bool _isVerifying = false;
+  bool _isSending = false;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 4), (_) => _checkVerified(silent: true));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sendCode());
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _codeController.dispose();
     super.dispose();
   }
 
-  Future<void> _checkVerified({bool silent = false}) async {
-    if (_isChecking) return;
-    setState(() => _isChecking = true);
-
-    await FirebaseAuth.instance.currentUser?.reload();
-    final refreshedUser = FirebaseAuth.instance.currentUser;
-
-    if (!mounted) return;
-    setState(() => _isChecking = false);
-
-    if (refreshedUser != null && refreshedUser.emailVerified) {
-      _timer?.cancel();
-      
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const AuthGate()),
-            (route) => false,
-      );
-    } else if (!silent) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Not verified yet. Please check your inbox and click the link.')),
-      );
-    }
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _resendLink() async {
-    setState(() => _isResending = true);
-    try {
-      await FirebaseAuth.instance.currentUser?.sendEmailVerification();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Verification link sent again. Check your inbox.')),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not send link. Try again in a moment.')),
-        );
-      }
+  Future<void> _sendCode() async {
+    setState(() => _isSending = true);
+    final error = await _otpService.sendVerificationCode();
+    if (!mounted) return;
+    setState(() => _isSending = false);
+    _showMessage(error ?? 'Code sent. Check your inbox and spam folder.');
+  }
+
+  Future<void> _verify() async {
+    final code = _codeController.text.trim();
+    if (code.length != 6) {
+      _showMessage('Enter the 6 digit code.');
+      return;
     }
-    if (mounted) setState(() => _isResending = false);
+
+    setState(() => _isVerifying = true);
+    final error = await _otpService.verifyEmail(code);
+    if (!mounted) return;
+
+    if (error != null) {
+      setState(() => _isVerifying = false);
+      _showMessage(error);
+      return;
+    }
+
+    try {
+      // Refresh the local user so the app sees the verified flag.
+      await FirebaseAuth.instance.currentUser?.reload();
+      await FirebaseAuth.instance.currentUser?.getIdToken(true);
+    } catch (_) {}
+
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AuthGate()),
+      (route) => false,
+    );
+  }
+
+  Future<void> _logout() async {
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AuthGate()),
+      (route) => false,
+    );
   }
 
   @override
@@ -75,52 +88,56 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final email = FirebaseAuth.instance.currentUser?.email ?? '';
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Verify Email'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => FirebaseAuth.instance.signOut(),
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          const CurvedHeader(title: 'Verify Email'),
+          Expanded(
+            child: WaveBackground(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Icon(Icons.mark_email_unread_outlined, size: 70, color: AppColors.primary),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Enter the verification code',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'We send a 6 digit code to:\n$email',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey.shade700),
+                    ),
+                    const SizedBox(height: 24),
+                    TextField(
+                      controller: _codeController,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      maxLength: 6,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      style: const TextStyle(fontSize: 26, letterSpacing: 10, fontWeight: FontWeight.w800),
+                      decoration: const InputDecoration(counterText: '', hintText: '------'),
+                    ),
+                    const SizedBox(height: 20),
+                    _isVerifying
+                        ? const Center(child: CircularProgressIndicator())
+                        : ElevatedButton(onPressed: _verify, child: const Text('Verify')),
+                    const SizedBox(height: 10),
+                    _isSending
+                        ? const Center(child: CircularProgressIndicator())
+                        : TextButton(onPressed: _sendCode, child: const Text('Resend code')),
+                    // Way out for someone who signed up with a wrong email.
+                    TextButton(onPressed: _logout, child: const Text('Use a different account')),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.mark_email_unread_outlined,
-                  size: 70, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(height: 20),
-              const Text(
-                'Verify your email address',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'We sent a verification link to:\n$email',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade700),
-              ),
-              const SizedBox(height: 30),
-              _isChecking
-                  ? const CircularProgressIndicator()
-                  : ElevatedButton(
-                onPressed: () => _checkVerified(),
-                child: const Text("I've verified, continue"),
-              ),
-              const SizedBox(height: 15),
-              _isResending
-                  ? const CircularProgressIndicator()
-                  : TextButton(
-                onPressed: _resendLink,
-                child: const Text('Resend verification link'),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

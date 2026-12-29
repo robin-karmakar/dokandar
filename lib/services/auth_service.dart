@@ -16,10 +16,6 @@ class AuthService {
         password: password,
       );
 
-      try {
-        await _auth.currentUser?.sendEmailVerification();
-      } catch (_) {}
-
       return null;
     } on FirebaseAuthException catch (e) {
       return e.message ?? "Failed to create account.";
@@ -37,16 +33,6 @@ class AuthService {
       return e.message ?? "Authentication failed.";
     }
   }
-
-  Future<String?> resetPasswordViaEmail(String email) async {
-    try {
-      await _auth.sendPasswordResetEmail(email: email);
-      return null;
-    } on FirebaseAuthException catch (e) {
-      return e.message ?? "Failed to send password reset email.";
-    }
-  }
-
 
   Future<String?> changePassword({
     required String currentPassword,
@@ -67,6 +53,22 @@ class AuthService {
       return null;
     } on FirebaseAuthException catch (e) {
       return e.message ?? "Failed to change password.";
+    }
+  }
+
+  // Checks the password without changing anything.
+  Future<String?> reauthenticate(String password) async {
+    try {
+      final user = _auth.currentUser;
+      if (user == null || user.email == null) {
+        return "No logged-in user found.";
+      }
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: user.email!, password: password),
+      );
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return e.message ?? "Wrong password.";
     }
   }
 

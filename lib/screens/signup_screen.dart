@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/curved_header.dart';
 import 'auth_gate.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -77,11 +79,14 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Account')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: SingleChildScrollView(
+      backgroundColor: AppColors.background,
+      body: Column(
+        children: [
+          const CurvedHeader(title: 'Create Account'),
+          Expanded(
+            child: WaveBackground(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -154,8 +159,10 @@ class _SignupScreenState extends State<SignupScreen> {
                 ),
               ],
             ),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

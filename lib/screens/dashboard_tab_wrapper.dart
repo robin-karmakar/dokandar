@@ -1,27 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../services/firestore_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/verification_banner.dart';
 import '../widgets/wave_painters.dart';
 import 'dashboard_screen.dart';
-import 'auth_gate.dart';
 
 class DashboardTabWrapper extends StatelessWidget {
   DashboardTabWrapper({super.key});
 
   final FirestoreService _firestoreService = FirestoreService();
-
-  Future<void> _logout(BuildContext context) async {
-    await FirebaseAuth.instance.signOut();
-    if (context.mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const AuthGate()),
-        (route) => false,
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +36,6 @@ class DashboardTabWrapper extends StatelessWidget {
             children: [
               _DashboardHeader(
                 shopNameFuture: _firestoreService.getShopName(),
-                onLogout: () => _logout(context),
               ),
               const EmailVerificationBanner(),
               Expanded(child: DashboardScreen()),
@@ -63,9 +50,8 @@ class DashboardTabWrapper extends StatelessWidget {
 
 class _DashboardHeader extends StatelessWidget {
   final Future<String> shopNameFuture;
-  final VoidCallback onLogout;
 
-  const _DashboardHeader({required this.shopNameFuture, required this.onLogout});
+  const _DashboardHeader({required this.shopNameFuture});
 
   @override
   Widget build(BuildContext context) {
@@ -134,18 +120,6 @@ class _DashboardHeader extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.14),
-                shape: BoxShape.circle,
-              ),
-              child: IconButton(
-                icon: const Icon(Icons.logout_rounded, color: Colors.white, size: 22),
-                tooltip: 'Logout',
-                onPressed: onLogout,
               ),
             ),
           ],

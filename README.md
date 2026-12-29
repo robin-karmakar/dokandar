@@ -21,8 +21,9 @@ Download and install **Dokandar** on your Android device.
 
 ### Authentication & Security
 - Email-based sign up and login (Firebase Authentication)
-- Mandatory email verification before app access
-- Password reset via email
+- Mandatory email verification with a 6-digit code before app access
+- Three-step password reset: email, 6-digit code, new password
+- Codes expire in 10 minutes, work only once, and are rate limited
 - Secure password change with re-authentication
 - Full account and data deletion
 
@@ -49,7 +50,7 @@ Download and install **Dokandar** on your Android device.
 - PDF export for printing or sharing (80mm thermal receipt format)
 
 ### Dashboard & Reporting
-- Real-time daily summary — items sold, revenue, expenses, and net profit
+- Real-time daily summary — items sold, revenue, expenses, and net amount (revenue minus expenses)
 - Complete sales history (searchable, filterable by date)
 - Complete expense history with categorized tracking
 
@@ -57,10 +58,12 @@ Download and install **Dokandar** on your Android device.
 - Sales, product updates, and expense entries remain available during temporary network interruptions
 - Firestore's local cache keeps the app responsive without a live connection
 - Pending changes automatically synchronize with the server once connectivity is restored
+- Sign up, email verification, and password reset need an internet connection
 
 ### Modern UI/UX
 - Bottom navigation with dedicated tabs: Home, Products, History, Profile
-- Floating action button for quick sale entry
+- Raised center **New Sale** button for quick sale entry
+- Curved green headers and soft wave backgrounds
 - Clean, consistent Material Design 3 interface
 
 ---
@@ -76,6 +79,10 @@ Download and install **Dokandar** on your Android device.
 | PDF Generation | `pdf`, `printing` |
 | Barcode Rendering | `barcode_widget` |
 | Date Formatting | `intl` |
+| State Management | `setState`, `StreamBuilder`, `FutureBuilder` |
+| HTTP Requests | `http` |
+| OTP Server | Node.js serverless functions on Vercel |
+| OTP Emails | Firebase Admin SDK, Nodemailer (Gmail SMTP) |
 
 ---
 
@@ -90,7 +97,7 @@ Download and install **Dokandar** on your Android device.
                       │
                       ▼
                Services Layer
-        (AuthService, FirestoreService)
+        (AuthService, FirestoreService, OtpService)
                       │
         ┌─────────────┴─────────────┐
         ▼                           ▼
@@ -101,6 +108,11 @@ Firebase Authentication      Cloud Firestore
                      ┌───────┬───────┬─────────┐
                      ▼       ▼       ▼         ▼
                  Products  Invoices  Expenses  Profile
+
+
+   OtpService ──► OTP Server (Vercel) ──► Gmail (6-digit code)
+                          │
+                          └──► Firebase Admin (verify email, reset password)
 ```
 
 Each shop's data is isolated by the authenticated user's UID, so every business using the app only ever sees and modifies its own data.
@@ -122,14 +134,17 @@ lib/
 │
 ├── services/                     # Firebase / Firestore service layer
 │   ├── auth_service.dart
-│   └── firestore_service.dart
+│   ├── firestore_service.dart
+│   └── otp_service.dart
 │
 ├── screens/                      # All app screens
-│   ├── login_screen.dart, signup_screen.dart, verify_email_screen.dart
-│   ├── main_navigation_screen.dart, dashboard_screen.dart
+│   ├── auth_gate.dart, login_screen.dart, signup_screen.dart, verify_email_screen.dart
+│   ├── forgot_password_screen.dart, reset_otp_screen.dart, new_password_screen.dart
+│   ├── main_navigation_screen.dart, dashboard_tab_wrapper.dart, dashboard_screen.dart
 │   ├── products_tab.dart, add_product_screen.dart, edit_product_screen.dart
-│   ├── new_sale_screen.dart, barcode_scanner_screen.dart, receipt_screen.dart
+│   ├── new_sale_screen.dart, product_search_sheet.dart, barcode_scanner_screen.dart, receipt_screen.dart
 │   ├── history_screen.dart, sales_history_screen.dart, expense_history_screen.dart
+│   ├── add_expense_screen.dart
 │   └── profile_screen.dart
 │
 ├── widgets/                      # Reusable UI components
@@ -145,6 +160,7 @@ lib/
 ### Prerequisites
 - [Flutter SDK](https://flutter.dev/docs/get-started/install) (latest stable)
 - A [Firebase](https://firebase.google.com/) project
+- For OTP emails: [Node.js](https://nodejs.org/), a [Vercel](https://vercel.com/) account, and a Gmail account with an app password
 - Android Studio or VS Code
 
 ### Setup
@@ -172,7 +188,29 @@ lib/
      flutterfire configure
      ```
 
-4. **Run the app**
+4. **Deploy the OTP server**
+
+   Add these environment variables to your Vercel project:
+
+   | Variable | Value |
+   |---|---|
+   | `FIREBASE_SERVICE_ACCOUNT` | Service account JSON from Firebase |
+   | `GMAIL_USER` | Gmail address that sends the codes |
+   | `GMAIL_APP_PASSWORD` | Gmail app password |
+   | `OTP_SECRET` | A long random string |
+
+   Then deploy from the server folder:
+   ```bash
+   cd otp-server
+   npm install
+   npx vercel --prod
+   ```
+
+   Set `_baseUrl` in `lib/services/otp_service.dart` to your deployment URL.
+
+   > Never commit the service account file, the app password, or any `.env` file.
+
+5. **Run the app**
    ```bash
    flutter run
    ```
@@ -183,23 +221,31 @@ lib/
 
 ## 📸 Screenshots
 
-| Login                           | Sign Up                            | Dashboard                               |
-| ------------------------------- | ---------------------------------- | --------------------------------------- |
-| ![Login](screenshots/login.png) | ![Sign Up](screenshots/signup.png) | ![Dashboard](screenshots/dashboard.png) |
+> Shop details in these screenshots are sample data.
 
-| Products                              | Edit Product                                  | New Sale / POS                        |
-| ------------------------------------- | --------------------------------------------- | ------------------------------------- |
-| ![Products](screenshots/products.png) | ![Edit Product](screenshots/edit_product.png) | ![New Sale](screenshots/new_sale.png) |
+### Account
 
-| Barcode Scanner                     | Receipt                             | Profile                             |
-| ----------------------------------- | ----------------------------------- | ----------------------------------- |
-| ![Scanner](screenshots/scanner.png) | ![Receipt](screenshots/receipt.png) | ![Profile](screenshots/profile.png) |
+| Login | Sign Up | Profile |
+|:---:|:---:|:---:|
+| <img src="screenshots/login.png" alt="Login" width="250"> | <img src="screenshots/signup.png" alt="Sign Up" width="250"> | <img src="screenshots/profile.png" alt="Profile" width="250"> |
 
-### Sales History
+### Sales
 
-|                                           |                                            |
-| ----------------------------------------- | ------------------------------------------ |
-| ![Sales History](screenshots/history.png) | ![Sales History](screenshots/history2.png) |
+| New Sale | Barcode Scanner | Receipt |
+|:---:|:---:|:---:|
+| <img src="screenshots/new_sale.png" alt="New Sale" width="250"> | <img src="screenshots/scanner.png" alt="Barcode Scanner" width="250"> | <img src="screenshots/receipt.png" alt="Receipt" width="250"> |
+
+### PDF Export
+
+| Save as PDF |
+|:---:|
+| <img src="screenshots/pdf_receipt.png" alt="Save as PDF" width="250"> |
+
+### History
+
+| Sales History | Invoices by Date | Expense History |
+|:---:|:---:|:---:|
+| <img src="screenshots/history.png" alt="Sales History" width="250"> | <img src="screenshots/history2.png" alt="Invoices by Date" width="250"> | <img src="screenshots/expenses.png" alt="Expense History" width="250"> |
 
 ---
 
