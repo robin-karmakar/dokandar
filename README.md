@@ -2,7 +2,6 @@
 
 **Dokandar** is a mobile shop management application built with Flutter and Firebase, designed for small and medium business owners to digitize their daily operations — tracking sales, managing inventory, monitoring expenses, and generating digital receipts, all from their smartphone.
 
-
 ---
 
 ## 📱 Overview
@@ -10,11 +9,23 @@
 Small shop owners often manage their entire business using paper notebooks — tracking daily sales, expenses, and stock manually. **Dokandar** solves this by providing a simple, mobile-first point-of-sale (POS) and business management system that works even without a stable internet connection.
 
 ---
+
 ## 📱 Download APK
 
-Download and install **Dokandar** on your Android device.
+Download and install the latest version of **Dokandar** on your Android device.
 
-[![Download APK](https://img.shields.io/badge/Download%20APK-v1.0.0-brightgreen?style=for-the-badge&logo=android)](https://github.com/robin-karmakar/dokandar/releases/latest/download/Dokandar-v1.0.0.apk)
+**Latest Version: v2.0.0**
+
+[![Download APK](https://img.shields.io/badge/Download%20APK-v2.0.0-brightgreen?style=for-the-badge&logo=android)](https://github.com/robin-karmakar/dokandar/releases/latest/download/app-release.apk)
+
+[View All Releases](https://github.com/robin-karmakar/dokandar/releases)
+
+### ✨ What's New in v2.0.0
+
+- Redesigned and polished user interface.
+- Improved security and authentication.
+- Enhanced profile screen.
+- Bug fixes and performance improvements.
 
 ---
 ## ✨ Key Features
