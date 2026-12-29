@@ -94,7 +94,7 @@ class HeaderIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withOpacity(0.14),
+      color: Colors.white.withValues(alpha: 0.14),
       shape: const CircleBorder(),
       child: IconButton(
         icon: Icon(icon, color: Colors.white, size: 22),

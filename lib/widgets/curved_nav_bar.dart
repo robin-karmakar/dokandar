@@ -156,7 +156,7 @@ class _NavBarPainter extends CustomPainter {
     canvas.drawPath(
       path.shift(const Offset(0, -2)),
       Paint()
-        ..color = Colors.black.withOpacity(0.10)
+        ..color = Colors.black.withValues(alpha: 0.10)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
     );
     canvas.drawPath(path, Paint()..color = Colors.white);

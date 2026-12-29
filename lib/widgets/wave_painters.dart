@@ -35,7 +35,7 @@ class PageWavePainter extends CustomPainter {
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
-    canvas.drawPath(back, Paint()..color = color.withOpacity(0.35));
+    canvas.drawPath(back, Paint()..color = color.withValues(alpha: 0.35));
 
     final front = Path()
       ..moveTo(0, h * 0.70)
@@ -43,7 +43,7 @@ class PageWavePainter extends CustomPainter {
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
-    canvas.drawPath(front, Paint()..color = color.withOpacity(0.55));
+    canvas.drawPath(front, Paint()..color = color.withValues(alpha: 0.55));
   }
 
   @override

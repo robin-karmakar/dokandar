@@ -139,7 +139,7 @@ class ProductsTab extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           elevation: 2,
-          shadowColor: Colors.black.withOpacity(0.08),
+          shadowColor: Colors.black.withValues(alpha: 0.08),
           clipBehavior: Clip.antiAlias,
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),

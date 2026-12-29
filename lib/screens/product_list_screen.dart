@@ -90,8 +90,8 @@ class ProductListScreen extends StatelessWidget {
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundColor: isLowStock
-                              ? Colors.red.withOpacity(0.15)
-                              : Theme.of(context).colorScheme.primary.withOpacity(0.15),
+                              ? Colors.red.withValues(alpha: 0.15)
+                              : Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                           child: Icon(
                             Icons.inventory_2_outlined,
                             color: isLowStock ? Colors.red : Theme.of(context).colorScheme.primary,

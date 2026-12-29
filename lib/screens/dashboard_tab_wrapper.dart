@@ -76,7 +76,7 @@ class _DashboardHeader extends StatelessWidget {
               height: 56,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.14),
+                color: Colors.white.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
               child: ClipRRect(
@@ -115,7 +115,7 @@ class _DashboardHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
+                      color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 12.5,
                     ),
                   ),

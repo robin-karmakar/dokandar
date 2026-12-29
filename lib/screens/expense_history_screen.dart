@@ -99,7 +99,7 @@ class _ExpenseHistoryBodyState extends State<ExpenseHistoryBody> with AutomaticK
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 12, offset: const Offset(0, 4)),
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4)),
                 ],
               ),
               child: Row(
@@ -152,7 +152,7 @@ class _ExpenseHistoryBodyState extends State<ExpenseHistoryBody> with AutomaticK
         color: Colors.white,
         borderRadius: BorderRadius.circular(17),
         elevation: 1.5,
-        shadowColor: Colors.black.withOpacity(0.06),
+        shadowColor: Colors.black.withValues(alpha: 0.06),
         clipBehavior: Clip.antiAlias,
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),

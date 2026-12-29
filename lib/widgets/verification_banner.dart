@@ -36,11 +36,12 @@ class _EmailVerificationBannerState extends State<EmailVerificationBanner> {
     final user = FirebaseAuth.instance.currentUser;
 
     // Only show for real email accounts (not phone-mapped @phone.app emails)
-    final isRealEmailAccount = user?.email != null &&
+    final isRealEmailAccount =
+        user?.email != null &&
         user!.email!.isNotEmpty &&
         !user.email!.endsWith('@phone.app');
 
-    if (!isRealEmailAccount || user!.emailVerified || _dismissed) {
+    if (!isRealEmailAccount || user.emailVerified || _dismissed) {
       return const SizedBox.shrink();
     }
 

@@ -44,7 +44,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
               margin: const EdgeInsets.symmetric(horizontal: 40),
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.6),
+                color: Colors.black.withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Text(

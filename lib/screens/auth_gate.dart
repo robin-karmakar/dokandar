@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'login_screen.dart';
 import 'verify_email_screen.dart';
-import '../main.dart';
 import 'main_navigation_screen.dart';
 
 class AuthGate extends StatelessWidget {

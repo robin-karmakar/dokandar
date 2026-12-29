@@ -309,7 +309,7 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4)),
         ],
       ),
       child: Column(
@@ -318,7 +318,7 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
           Container(
             width: 38,
             height: 38,
-            decoration: BoxDecoration(color: iconColor.withOpacity(0.10), borderRadius: BorderRadius.circular(11)),
+            decoration: BoxDecoration(color: iconColor.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(11)),
             child: Icon(icon, color: iconColor, size: 21),
           ),
           const SizedBox(height: 12),
@@ -346,7 +346,7 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
         color: Colors.white,
         borderRadius: BorderRadius.circular(17),
         elevation: 1.5,
-        shadowColor: Colors.black.withOpacity(0.06),
+        shadowColor: Colors.black.withValues(alpha: 0.06),
         clipBehavior: Clip.antiAlias,
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -394,7 +394,7 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: BoxDecoration(color: primary.withOpacity(0.09), borderRadius: BorderRadius.circular(11)),
+                  decoration: BoxDecoration(color: primary.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(11)),
                   child: Icon(Icons.receipt_rounded, color: primary, size: 21),
                 ),
                 const SizedBox(width: 12),
@@ -448,7 +448,7 @@ class _SalesHistoryBodyState extends State<SalesHistoryBody> with AutomaticKeepA
             Container(
               width: 90,
               height: 90,
-              decoration: BoxDecoration(color: primary.withOpacity(0.09), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: primary.withValues(alpha: 0.09), shape: BoxShape.circle),
               child: Icon(Icons.receipt_long_rounded, size: 42, color: primary),
             ),
             const SizedBox(height: 20),
